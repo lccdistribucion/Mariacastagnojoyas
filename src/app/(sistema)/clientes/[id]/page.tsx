@@ -43,6 +43,9 @@ export default async function FichaCliente({ params, searchParams }: { params: P
     ...reps.map(({ r }) => ({ fecha: r.fechaIngreso, href: `/taller/${r.id}`, texto: `Reparación N.º ${r.numero}: ${r.descripcion} · ${ESTADOS_REPARACION[r.estado as EstadoReparacion]}`, importe: r.presupuesto })),
     ...peds.map(({ p }) => ({ fecha: p.fecha, href: `/taller/pedidos/${p.id}`, texto: `Pedido N.º ${p.numero}: ${p.descripcion} · ${ESTADOS_PEDIDO[p.estado as EstadoPedido]}`, importe: p.modoPrecio === "congelado" ? p.presupuesto : null })),
   ].sort((a, b) => b.fecha.getTime() - a.fecha.getTime());
+  const validas = compras.filter((v) => !v.anulada);
+  const totalComprado = validas.reduce((t, v) => t + v.total + v.recargos, 0);
+  const ultima = validas.reduce<Date | null>((m, v) => (!m || v.fecha > m ? v.fecha : m), null);
   const saludo = c.whatsapp ? enlaceWhatsapp(c.whatsapp, `Hola ${c.nombre.split(" ")[0]}, te escribimos de María Castagno.`) : null;
   const avisoSaldo = c.whatsapp && c.saldo > 0 ? enlaceWhatsapp(c.whatsapp, completar(cfg["mensajes.saldo"], { nombre: c.nombre.split(" ")[0], saldo: $(c.saldo) })) : null;
   const dato = (t: string, v: React.ReactNode) =>
@@ -76,6 +79,20 @@ export default async function FichaCliente({ params, searchParams }: { params: P
             {(c.telefono || c.whatsapp) && <a href={`tel:${c.telefono ?? `+${c.whatsapp}`}`} className={clasesBoton("secundario")}>Llamar</a>}
             {c.email && <a href={`mailto:${c.email}`} className={clasesBoton("secundario")}>Email</a>}
           </div>
+          {validas.length > 0 && (
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                ["Total comprado", $(totalComprado)],
+                ["Compras", String(validas.length)],
+                ["Última compra", ultima ? fecha(ultima) : "—"],
+              ].map(([t, v]) => (
+                <Tarjeta key={t} className="px-4 py-3">
+                  <p className="text-xs text-gris">{t}</p>
+                  <p className="mt-1 font-serif text-xl tabular-nums">{v}</p>
+                </Tarjeta>
+              ))}
+            </div>
+          )}
           <Tarjeta className="px-5 py-2">
             <dl>
               {dato("Documento", c.documento && `${c.tipoDoc} ${c.tipoDoc === "CUIT" || c.tipoDoc === "CUIL" ? formatoCuit(c.documento) : c.documento}`)}

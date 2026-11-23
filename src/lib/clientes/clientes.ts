@@ -150,7 +150,10 @@ export async function cambiarEstadoCliente(id: number, activo: boolean, actor: A
 
 const saldoSql = sql<number>`coalesce((select sum(importe) from movimientos_cc_clientes m where m.cliente_id = "clientes"."id" and m.anulado = 0), 0)`;
 
-export async function listarClientes(f: { q?: string; conSaldo?: boolean; inactivos?: boolean; pagina?: number }) {
+/** Fecha (ms) de la última compra no anulada del cliente. */
+const ultimaCompraSql = sql<number | null>`(select max(v.fecha) from ventas v where v.cliente_id = "clientes"."id" and v.anulada = 0)`;
+
+export async function listarClientes(f: { q?: string; conSaldo?: boolean; inactivos?: boolean; sinComprarDias?: number; pagina?: number }) {
   const c: SQL[] = [];
   if (!f.inactivos) c.push(eq(clientes.activo, true));
   if (f.q?.trim()) {
@@ -159,13 +162,15 @@ export async function listarClientes(f: { q?: string; conSaldo?: boolean; inacti
     c.push(or(like(clientes.nombre, t), like(clientes.email, t), like(clientes.localidad, t), ...(dig.length >= 3 ? [like(clientes.documento, `%${dig}%`), like(clientes.whatsapp, `%${dig}%`), like(clientes.telefono, `%${dig}%`)] : []))!);
   }
   if (f.conSaldo) c.push(sql`${saldoSql} <> 0`);
+  // Clientes que ya compraron pero hace tiempo que no vuelven (para escribirles).
+  if (f.sinComprarDias) c.push(sql`${ultimaCompraSql} < ${Date.now() - f.sinComprarDias * 86400_000}`);
   const where = c.length ? and(...c) : undefined;
   const pagina = Math.max(1, f.pagina ?? 1);
   const filas = await db
-    .select({ c: clientes, saldo: saldoSql })
+    .select({ c: clientes, saldo: saldoSql, ultimaCompra: ultimaCompraSql })
     .from(clientes)
     .where(where)
-    .orderBy(asc(clientes.nombre))
+    .orderBy(...(f.sinComprarDias ? [asc(ultimaCompraSql)] : [asc(clientes.nombre)]))
     .limit(60)
     .offset((pagina - 1) * 60);
   const [{ total }] = await db.select({ total: sql<number>`count(*)` }).from(clientes).where(where);
