@@ -3,6 +3,7 @@
  * vista previa con los errores; al confirmar se cargan TODAS las filas válidas juntas (una sola transacción).
  */
 import ExcelJS from "exceljs";
+import { eq } from "drizzle-orm";
 import { categorias, db, leyesMetal, ubicaciones } from "@/db";
 import { auditar, type Actor } from "../auditoria";
 import { ErrorValidacion } from "../config";
@@ -134,7 +135,7 @@ export type FilaImportada = { fila: number; codigo: string; nombre: string; dato
 
 /** Valida las filas y arma los datos de cada pieza (sin guardar nada). */
 export async function validarFilas(filas: Record<string, string>[]): Promise<FilaImportada[]> {
-  const [cats, leyes, ubis] = await Promise.all([db.select().from(categorias), db.select().from(leyesMetal), db.select().from(ubicaciones)]);
+  const [cats, leyes, ubis] = await Promise.all([db.select().from(categorias), db.select().from(leyesMetal).where(eq(leyesMetal.activo, true)), db.select().from(ubicaciones)]);
   const vistos = new Set<string>();
   return filas.map((f, i) => {
     const errores: string[] = [];
@@ -240,7 +241,7 @@ export async function importar(filas: FilaImportada[], actor: Actor, nombreArchi
 
 /** Plantilla de Excel con encabezados, dos ejemplos y una hoja de ayuda con los valores válidos. */
 export async function plantilla() {
-  const [cats, leyes, ubis] = await Promise.all([db.select().from(categorias), db.select().from(leyesMetal), db.select().from(ubicaciones)]);
+  const [cats, leyes, ubis] = await Promise.all([db.select().from(categorias), db.select().from(leyesMetal).where(eq(leyesMetal.activo, true)), db.select().from(ubicaciones)]);
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Piezas");
   ws.addRow(COLUMNAS.map(([, t]) => t));
