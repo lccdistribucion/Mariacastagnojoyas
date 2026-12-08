@@ -39,7 +39,8 @@ export async function guardarUsuario(_prev: EstadoForm, form: FormData): Promise
       revalidatePath("/usuarios");
       return { ok: "Cambios guardados.", id };
     }
-    const r = await crearUsuario(datos, actor);
+    const claveElegida = String(form.get("clave") ?? "").trim();
+    const r = await crearUsuario(datos, actor, claveElegida || undefined, form.get("obligarCambio") === "on");
     revalidatePath("/usuarios");
     return { ok: "Usuario creado.", id: r.id, claveTemporal: r.claveTemporal ?? undefined };
   });

@@ -93,7 +93,7 @@ async function adminsActivos(tx: Tx, exceptoId?: number) {
 }
 
 /** Crea un usuario con clave temporal (debe cambiarla al entrar). Devuelve la clave para dársela a la persona. */
-export async function crearUsuario(datos: DatosUsuario, actor: Actor, claveInicial?: string) {
+export async function crearUsuario(datos: DatosUsuario, actor: Actor, claveInicial?: string, obligarCambio = false) {
   const d = validar(datos);
   const clave = claveInicial ?? claveTemporal();
   const problema = claveInicial ? problemaClave(claveInicial, d.usuario) : null;
@@ -109,7 +109,7 @@ export async function crearUsuario(datos: DatosUsuario, actor: Actor, claveInici
         nombre: d.nombre,
         rol: d.rol,
         claveHash: hash,
-        debeCambiarClave: !claveInicial,
+        debeCambiarClave: !claveInicial || obligarCambio,
         descuentoMaxPct: d.descuentoMaxPct,
         comisionPct: d.comisionPct,
       })

@@ -23,10 +23,10 @@ export function FormularioUsuario({ inicial = {}, descuentoGeneral, esUnoMismo }
   const [estado, accion, enviando] = useActionState(guardarUsuario, undefined);
   const [rol, setRol] = useState<Rol>(inicial.rol ?? "usuario");
 
-  if (estado?.claveTemporal && !inicial.id)
+  if (estado?.id && !inicial.id)
     return (
       <div className="flex flex-col gap-5">
-        <ClaveTemporal clave={estado.claveTemporal} titulo="Usuario creado" />
+        {estado.claveTemporal ? <ClaveTemporal clave={estado.claveTemporal} titulo="Usuario creado" /> : <Aviso tono="ok">Usuario creado con la clave que elegiste.</Aviso>}
         <div className="flex flex-wrap gap-2">
           <Link href="/usuarios" className={clasesBoton("primario")}>Volver a usuarios</Link>
           <Link href={`/usuarios/${estado.id}`} className={clasesBoton("secundario")}>Ver el usuario</Link>
@@ -85,6 +85,18 @@ export function FormularioUsuario({ inicial = {}, descuentoGeneral, esUnoMismo }
               </label>
             ))}
           </div>
+        </fieldset>
+      )}
+
+      {!inicial.id && (
+        <fieldset className="rounded-lg border border-linea bg-papel/60 p-4">
+          <legend className="px-1 text-sm font-medium text-tinta-suave">Clave de ingreso</legend>
+          <Campo etiqueta="Clave (opcional)" htmlFor="clave" ayuda="Vacío = el sistema genera una clave temporal y te la muestra. Si la escribís, mínimo 8 caracteres con letras y números.">
+            <input id="clave" name="clave" className="campo" autoComplete="off" />
+          </Campo>
+          <label className="mt-3 flex items-center gap-2 text-sm">
+            <input type="checkbox" name="obligarCambio" defaultChecked className="size-4 accent-tinta" /> Que la cambie al ingresar
+          </label>
         </fieldset>
       )}
 
