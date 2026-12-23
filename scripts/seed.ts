@@ -18,7 +18,12 @@ import { cargarDemoM5 } from "../src/lib/ventas/demo";
 import { cargarCajasIniciales } from "../src/lib/tesoreria/cajas";
 
 async function main() {
-  if (!(await db.select({ id: usuarios.id }).from(usuarios)).length) {
+  if (!(await db.select({ id: usuarios.id }).from(usuarios)).length && process.env.ADMIN_CLAVE) {
+    // Instalación en la nube: sin usuarios de prueba. La administradora entra con la clave que se definió en
+    // ADMIN_CLAVE y el sistema le pide elegir una propia al ingresar.
+    await crearUsuario({ usuario: process.env.ADMIN_USUARIO || "maria", nombre: process.env.ADMIN_NOMBRE || "María Castagno", rol: "admin", descuentoMaxPct: null, comisionPct: 0, permisos: [] }, SISTEMA, process.env.ADMIN_CLAVE, true);
+    console.log("Administradora creada con la clave de ADMIN_CLAVE (tiene que cambiarla al ingresar).");
+  } else if (!(await db.select({ id: usuarios.id }).from(usuarios)).length) {
     await crearUsuario({ usuario: "maria", nombre: "María Castagno", rol: "admin", descuentoMaxPct: null, comisionPct: 0, permisos: [] }, SISTEMA, "Castagno2026");
     await crearUsuario({ usuario: "lucia", nombre: "Lucía Fernández", rol: "usuario", descuentoMaxPct: null, comisionPct: 300, permisos: [] }, SISTEMA, "Mostrador2026");
     console.log("Usuarios de prueba creados: maria / Castagno2026 (admin) y lucia / Mostrador2026 (vendedora).");
